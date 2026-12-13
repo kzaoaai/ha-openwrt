@@ -79,8 +79,17 @@ restart it from a session. Host access, the exact steps and the rollback copy: m
 - A shutdown that lands mid-poll logs `Unexpected error fetching ... data` /
   `RuntimeError: Executor shutdown has been called` from the tracker-history save in
   `coordinator/tracking.py`. Cosmetic, upstream, not ours.
-- Inferred, untested: the TX-power cleanup in `number.py` removes every TX-power slider if a
-  router reports no wireless interfaces at setup.
+- **Hold v2.5.8 (AA, 2026-12-13)** until upstream fixes FaserF/ha-openwrt#319 and #320, or
+  until a test HA has run it with one radio off and one router powered off. v2.5.8b0 has both.
+  - #319: the TX-power cleanup in `number.py` now runs on every coordinator update. It
+    deletes a radio's slider from the registry on any poll that reads txpower 0 (radio off,
+    reboot, `wifi reload`), and `tracked_keys` keeps it from being re-added until a reload.
+    v2.5.7 runs the same cleanup once at setup.
+  - #320: the cache-first setup never awaits the coordinator's `_async_setup`. Stored history,
+    `_last_version` and the MQTT presence flags are never loaded, and the first save
+    overwrites them, so MQTT presence cleanup stops.
+  Both were found by reading the code (review 2026-12-13, owrt-11 and owrt-13); neither has been
+  reproduced on hardware.
 - The real-HA harness lives only in a scratchpad and has to be recreated each time;
   committing it to the fork would make the pre-deploy check cheap. From HA 2026.11 it runs on
   HA's own in-tree `pytest_homeassistant` package, not `pytest-homeassistant-custom-component`
